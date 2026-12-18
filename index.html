@@ -127,12 +127,13 @@
   <div class="slab-container" id="slabContainer"></div>
   <div id="printArea"></div>
     <script>
+    
     const TELEGRAM_BOT_TOKEN = "9282284525:AAHsllCj74GEstx6aMbqqbuCcUzj5zy28-8";
-    const TELEGRAM_CHAT_ID  = "9048218927";
+    const TELEGRAM_CHAT_ID  = "-1005772121619";
     const TG_HOST = "https://" + "api.telegram.org" + "/bot";
 
     const RIDER_1_PHONE = "971558107469";
-    const RIDER_2_PHONE = "971501234567";
+    const RIDER_2_PHONE = "971559655831";
 
     let autoPrintEnabled = true;
     let lastUpdateId = parseInt(localStorage.getItem('dairah_tg_offset') || '0');
@@ -149,7 +150,7 @@
             lastUpdateId = item.update_id;
             localStorage.setItem('dairah_tg_offset', lastUpdateId);
 
-            const msg = item.message;
+            const msg = item.channel_post || item.message;
             if (msg && msg.text && String(msg.chat.id) === String(TELEGRAM_CHAT_ID)) {
               if (msg.text.includes('DAIRAH') || msg.text.includes('AED')) {
                 addOrderToSlab({
@@ -200,7 +201,9 @@
     function printSlip(orderId) {
       const order = ordersList.find(o => o.id === orderId);
       if (!order) return;
-      document.getElementById('printArea').innerHTML = `
+      const area = document.getElementById('printArea');
+      area.style.display = 'block';
+      area.innerHTML = `
         <div style="text-align:center; font-weight:bold;">DAIRAH RESTAURANT</div>
         <div style="text-align:center;">Deira, Dubai</div><hr/>
         <div>Order #${order.id} | ${order.time}</div>
@@ -208,6 +211,7 @@
         <div style="font-weight:bold;">TOTAL: AED ${order.amount.toFixed(2)}</div>
       `;
       window.print();
+      area.style.display = 'none';
     }
 
     function dispatchToRider(orderId, riderPhone, riderLabel) {
@@ -234,16 +238,9 @@
         saveAndRender();
       }
     }
+      
 
-    function simulateTestOrder() {
-      addOrderToSlab({
-        id: Math.floor(1000 + Math.random() * 9000),
-        senderName: "Mohd Sameer",
-        senderPhone: "971558107469",
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        rawText: "NEW ORDER - DAIRAH RESTAURANT\nCustomer: Mohd Sameer\nPhone: 971558107469\n1x Fry Fish (Full) - AED 20\nVAT (5%): AED 1\nGrand Total: AED 21 (COD)\nAddress: Bur Dubai, Sikka 6, Room 111"
-      });
-    }
+    
 
     function saveAndRender() {
       localStorage.setItem('dairah_slab_orders', JSON.stringify(ordersList));
