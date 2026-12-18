@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dairah Partner - Live Order Slab</title>
+  <style>
+    :root {
+      --primary: #14532d;
+      --primary-mid: #16a34a;
+      --primary-light: #dcfce7;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 50px; }
+
+    .header {
+      background: var(--card); padding: 14px 16px; display: flex; justify-content: space-between;
+      align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+
+    .status-pill {
+      padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800;
+      background: var(--primary-light); color: var(--primary);
+    }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 16px 8px;
+    }
+    .stat-card {
+      background: var(--card); padding: 12px 8px; border-radius: 14px;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .stat-card small { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
+    .stat-card strong { font-size: 16px; color: var(--primary); font-weight: 900; }
+
+    .controls {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 16px 14px; gap: 8px; flex-wrap: wrap;
+    }
+    .toggle-chip {
+      background: var(--card); border: 1px solid var(--border); padding: 8px 12px;
+      border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .toggle-chip.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+
+    .slab-container { padding: 0 16px; }
+    .order-slab {
+      background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px;
+      border-left: 6px solid var(--primary-mid); box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .slab-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .order-id { background: var(--primary); color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; }
+    .order-time { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    .cust-line { font-size: 15px; font-weight: 800; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .raw-msg {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; margin-bottom: 12px;
+    }
+
+    .slab-footer { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .total-tag { font-size: 16px; font-weight: 900; color: var(--primary); }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .btn {
+      padding: 10px 6px; border: none; border-radius: 10px; font-size: 12px;
+      font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .btn-print { background: #111827; color: #fff; }
+    .btn-r1 { background: var(--primary); color: #fff; }
+    .btn-r2 { background: #0284c7; color: #fff; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: fixed; left: 0; top: 0; width: 58mm; font-family: monospace; font-size: 12px; padding: 5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">
+      <div class="logo">DP</div>
+      <div>
+        <h1>DAIRAH PARTNER</h1>
+        <span>Live Kitchen Order Slab</span>
+      </div>
+    </div>
+    <div class="status-pill">● Kitchen Live</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <small>Today Orders</small>
+      <strong id="totalOrdersCount">0</strong>
+    </div>
+    <div class="stat-card">
+      <small>Total Sales</small>
+      <strong id="totalSalesAmount">AED 0.00</strong>
+    </div>
+    <div class="stat-card">
+      <small>Dispatched</small>
+      <strong id="dispatchedCount">0</strong>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="autoPrintBtn" class="toggle-chip active" onclick="toggleAutoPrint()">🖨️ Auto-Print: ON</button>
+    <button class="toggle-chip" onclick="simulateTestOrder()">+ Test Slip</button>
+    <button class="toggle-chip" onclick="resetDailyCounter()">🔄 Reset Day</button>
+  </div>
+
+  <div class="slab-container" id="slabContainer"></div>
+  <div id="printArea"></div>
+    <script>
+    const TELEGRAM_BOT_TOKEN = "9282284525:AAHsllCj74GEstx6aMbqqbuCcUzj5zy28-8";
+    const TELEGRAM_CHAT_ID  = "9048218927";
+    const TG_HOST = "https://" + "api.telegram.org" + "/bot";
+
+    const RIDER_1_PHONE = "971558107469";
+    const RIDER_2_PHONE = "971501234567";
+
+    let autoPrintEnabled = true;
+    let lastUpdateId = parseInt(localStorage.getItem('dairah_tg_offset') || '0');
+    let ordersList = JSON.parse(localStorage.getItem('dairah_slab_orders') || '[]');
+    let stats = JSON.parse(localStorage.getItem('dairah_slab_stats') || '{"count":0,"sales":0,"dispatched":0}');
+
+    async function fetchTelegramOrders() {
+      try {
+        const res = await fetch(TG_HOST + TELEGRAM_BOT_TOKEN + "/getUpdates?offset=" + (lastUpdateId + 1));
+        const data = await res.json();
+
+        if (data.ok && data.result.length > 0) {
+          data.result.forEach(item => {
+            lastUpdateId = item.update_id;
+            localStorage.setItem('dairah_tg_offset', lastUpdateId);
+
+            const msg = item.message;
+            if (msg && msg.text && String(msg.chat.id) === String(TELEGRAM_CHAT_ID)) {
+              if (msg.text.includes('DAIRAH') || msg.text.includes('AED')) {
+                addOrderToSlab({
+                  id: Math.floor(1000 + Math.random() * 9000),
+                  senderName: extractField(msg.text, "Customer:") || "App Customer",
+                  senderPhone: extractField(msg.text, "Phone:") || "971558107469",
+                  time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                  rawText: msg.text
+                });
+              }
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
+    function extractField(text, label) {
+      const line = text.split('\n').find(l => l.includes(label));
+      return line ? line.split(label)[1].trim() : "";
+    }
+
+    function extractAmount(text) {
+      const match = text.match(/Grand Total:\s*AED\s*([0-9]+(\.[0-9]+)?)/i) || text.match(/AED\s*([0-9]+(\.[0-9]+)?)/i);
+      return match ? parseFloat(match[1]) : 0;
+    }
+
+    function playOrderBell() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch (e) {}
+    }
+
+    function addOrderToSlab(order) {
+      order.amount = extractAmount(order.rawText);
+      ordersList.unshift(order);
+      stats.count += 1;
+      stats.sales += order.amount;
+      saveAndRender();
+      playOrderBell();
+      if (autoPrintEnabled) printSlip(order.id);
+    }
+
+    function printSlip(orderId) {
+      const order = ordersList.find(o => o.id === orderId);
+      if (!order) return;
+      document.getElementById('printArea').innerHTML = `
+        <div style="text-align:center; font-weight:bold;">DAIRAH RESTAURANT</div>
+        <div style="text-align:center;">Deira, Dubai</div><hr/>
+        <div>Order #${order.id} | ${order.time}</div>
+        <div style="white-space:pre-wrap;">${order.rawText}</div><hr/>
+        <div style="font-weight:bold;">TOTAL: AED ${order.amount.toFixed(2)}</div>
+      `;
+      window.print();
+    }
+
+    function dispatchToRider(orderId, riderPhone, riderLabel) {
+      const order = ordersList.find(o => o.id === orderId);
+      if (!order) return;
+      stats.dispatched += 1;
+      saveAndRender();
+      const msg = `*DAIRAH DELIVERY (${riderLabel})*\nOrder #${order.id}\n\n${order.rawText}`;
+      const waHost = "https://" + "wa.me/";
+      window.open(waHost + riderPhone + "?text=" + encodeURIComponent(msg), '_blank');
+    }
+
+    function toggleAutoPrint() {
+      autoPrintEnabled = !autoPrintEnabled;
+      const btn = document.getElementById('autoPrintBtn');
+      btn.className = autoPrintEnabled ? 'toggle-chip active' : 'toggle-chip';
+      btn.innerText = autoPrintEnabled ? '🖨️ Auto-Print: ON' : '🖨️ Auto-Print: OFF';
+    }
+
+    function resetDailyCounter() {
+      if (confirm("Reset today's orders & sales counter to 0?")) {
+        ordersList = [];
+        stats = { count: 0, sales: 0, dispatched: 0 };
+        saveAndRender();
+      }
+    }
+
+    function simulateTestOrder() {
+      addOrderToSlab({
+        id: Math.floor(1000 + Math.random() * 9000),
+        senderName: "Mohd Sameer",
+        senderPhone: "971558107469",
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        rawText: "NEW ORDER - DAIRAH RESTAURANT\nCustomer: Mohd Sameer\nPhone: 971558107469\n1x Fry Fish (Full) - AED 20\nVAT (5%): AED 1\nGrand Total: AED 21 (COD)\nAddress: Bur Dubai, Sikka 6, Room 111"
+      });
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('dairah_slab_orders', JSON.stringify(ordersList));
+      localStorage.setItem('dairah_slab_stats', JSON.stringify(stats));
+      document.getElementById('totalOrdersCount').innerText = stats.count;
+      document.getElementById('totalSalesAmount').innerText = `AED ${stats.sales.toFixed(2)}`;
+      document.getElementById('dispatchedCount').innerText = stats.dispatched;
+
+      const container = document.getElementById('slabContainer');
+      if (ordersList.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:40px 20px; color:#6b7280;"><h3>Waiting for Live Orders...</h3></div>`;
+        return;
+      }
+
+      container.innerHTML = ordersList.map(o => `
+        <div class="order-slab">
+          <div class="slab-top">
+            <span class="order-id">ORDER #${o.id}</span>
+            <span class="order-time">🕒 ${o.time}</span>
+          </div>
+          <div class="cust-line">
+            <span>👤 ${o.senderName}</span>
+            <span style="font-size:12px; color:#6b7280;">+${o.senderPhone}</span>
+          </div>
+          <div class="raw-msg">${o.rawText}</div>
+          <div class="slab-footer">
+            <span style="font-size:12px; color:#6b7280; font-weight:700;">Bill Amount:</span>
+            <span class="total-tag">AED ${o.amount.toFixed(2)}</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-print" onclick="printSlip(${o.id})">🖨️ Print</button>
+            <button class="btn btn-r1" onclick="dispatchToRider(${o.id}, '${RIDER_1_PHONE}', 'Rider 1')">🛵 Rider 1</button>
+            <button class="btn btn-r2" onclick="dispatchToRider(${o.id}, '${RIDER_2_PHONE}', 'Rider 2')">🛵 Rider 2</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    saveAndRender();
+    setInterval(fetchTelegramOrders, 3000);
+  </script>
+</body>
+</html>
